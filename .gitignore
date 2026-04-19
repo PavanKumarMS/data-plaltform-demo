@@ -1,0 +1,102 @@
+# ─── Terraform ──────────────────────────────────────────────────────────────
+# State files contain account IDs, resource ARNs, and sometimes secret values.
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform/
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# tfvars files contain credentials — NEVER commit
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.tfvars.json.example
+
+# ─── AWS / Cloud credentials ────────────────────────────────────────────────
+.aws/
+credentials
+aws.config
+*.pem
+*.p12
+*.pfx
+*.key
+
+# ─── Environment and secrets ────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+secrets.yml
+secrets.yaml
+config.local.*
+
+# ─── Python ─────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# ─── Node / JS (if dashboard grows) ─────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── IDE ────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ─── Project-specific: large files and demo artifacts ──────────────────────
+# Spark binaries (250MB+) - users download fresh via the setup doc
+spark_jars/*.jar
+
+# Python packages downloaded for air-gapped install (large)
+pip_packages/
+
+# Generated synthetic data (can be regenerated with generate_data.py)
+generated_data/
+
+# Dashboard pre-computed data dumps
+dashboard/data/
+dashboard/lambda_query.zip
+
+# Operational / runtime files
+silver_output/
+gold_output/
+*.log
+
+# Temp and OS
+tmp/
+temp/
+.temp/
+
+# Lambda deployment zips
+*.zip
+!schemas/*.zip

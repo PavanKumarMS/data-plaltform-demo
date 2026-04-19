@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- ============================================================= -->
+    <!-- v001 — Initial schema: users, orders, order_items              -->
+    <!-- Author: data-platform-team                                     -->
+    <!-- Schema version aligned with schemas/*_v1.json contracts        -->
+    <!-- ============================================================= -->
+
+    <changeSet id="v001-create-users" author="data-platform-team">
+        <createTable tableName="users">
+            <column name="user_id" type="VARCHAR(16)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="first_name"     type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="last_name"      type="VARCHAR(100)"><constraints nullable="false"/></column>
+            <column name="email"          type="VARCHAR(255)"/>
+            <column name="phone"          type="VARCHAR(32)"/>
+            <column name="date_of_birth"  type="DATE"><constraints nullable="false"/></column>
+            <column name="street_address" type="VARCHAR(255)"/>
+            <column name="city"           type="VARCHAR(100)"/>
+            <column name="state"          type="VARCHAR(32)"/>
+            <column name="postcode"       type="VARCHAR(16)"/>
+            <column name="country"        type="CHAR(2)" defaultValue="AU"><constraints nullable="false"/></column>
+            <column name="created_at"     type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="updated_at"     type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="users"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v001-create-orders" author="data-platform-team">
+        <createTable tableName="orders">
+            <column name="order_id" type="VARCHAR(16)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id"          type="VARCHAR(16)">
+                <constraints foreignKeyName="fk_orders_user" references="users(user_id)"/>
+            </column>
+            <column name="order_date"       type="TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="status"           type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="total_amount"     type="NUMERIC(10,2)"><constraints nullable="false"/></column>
+            <column name="shipping_address" type="VARCHAR(255)"/>
+            <column name="city"             type="VARCHAR(100)"/>
+            <column name="state"            type="VARCHAR(32)"/>
+            <column name="postcode"         type="VARCHAR(16)"/>
+            <column name="created_at"       type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="updated_at"       type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="orders"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v001-create-order-items" author="data-platform-team">
+        <createTable tableName="order_items">
+            <column name="order_item_id" type="VARCHAR(16)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="order_id"     type="VARCHAR(16)">
+                <constraints nullable="false" foreignKeyName="fk_items_order" references="orders(order_id)"/>
+            </column>
+            <column name="product_name" type="VARCHAR(200)"><constraints nullable="false"/></column>
+            <column name="category"     type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="quantity"     type="INTEGER"><constraints nullable="false"/></column>
+            <column name="unit_price"   type="NUMERIC(10,2)"><constraints nullable="false"/></column>
+            <column name="line_total"   type="NUMERIC(10,2)"><constraints nullable="false"/></column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="order_items"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v001-status-check" author="data-platform-team">
+        <sql>
+            ALTER TABLE orders ADD CONSTRAINT chk_order_status
+            CHECK (status IN ('pending','paid','shipped','delivered','refunded','cancelled'))
+        </sql>
+        <rollback>
+            ALTER TABLE orders DROP CONSTRAINT chk_order_status
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

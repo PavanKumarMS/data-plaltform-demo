@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Platform Dashboard</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0e1117;color:#fafafa;display:flex;min-height:100vh}
+
+#login-overlay{position:fixed;inset:0;background:#0e1117;display:flex;align-items:center;justify-content:center;z-index:1000}
+.login-box{background:#1a1d24;padding:40px;border-radius:12px;width:360px;border:1px solid #2d3139}
+.login-box h1{font-size:22px;margin-bottom:6px}
+.login-box p{color:#888;font-size:13px;margin-bottom:24px}
+.login-box input{width:100%;padding:10px 14px;margin-bottom:14px;background:#262730;border:1px solid #3d4150;border-radius:6px;color:#fff;font-size:14px;outline:none}
+.login-box input:focus{border-color:#ff4b4b}
+.login-box button{width:100%;padding:10px;background:#ff4b4b;color:#fff;border:none;border-radius:6px;font-size:14px;cursor:pointer;font-weight:600}
+.login-box button:hover{background:#ff6b6b}
+.login-error{color:#ff4b4b;font-size:13px;margin-top:8px;display:none}
+
+#sidebar{width:250px;background:#1a1d24;border-right:1px solid #2d3139;padding:20px 0;flex-shrink:0;display:flex;flex-direction:column}
+#sidebar h2{padding:0 20px;font-size:18px;margin-bottom:4px}
+.subtitle{padding:0 20px;color:#888;font-size:12px;margin-bottom:24px}
+.nav-item{display:block;padding:10px 20px;color:#ccc;text-decoration:none;font-size:14px;cursor:pointer;border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{background:#262730;color:#fff}
+.nav-item.active{background:#262730;color:#ff4b4b;border-left-color:#ff4b4b}
+.sidebar-footer{margin-top:auto;padding:16px 20px;border-top:1px solid #2d3139}
+.sidebar-footer span{display:block;color:#555;font-size:11px;margin-bottom:2px}
+#signout{color:#888;font-size:12px;cursor:pointer;margin-top:12px}
+#signout:hover{color:#ff4b4b}
+
+#main{flex:1;padding:32px;overflow-y:auto;max-height:100vh}
+.page{display:none}
+.page.active{display:block}
+h2.page-title{font-size:22px;margin-bottom:24px}
+
+.kpi-row{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.kpi{flex:1;min-width:170px;background:#1a1d24;border:1px solid #2d3139;border-radius:8px;padding:20px}
+.kpi .label{font-size:12px;color:#888;text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-size:28px;font-weight:700;margin-top:6px}
+.green{color:#21c354}.red{color:#ff4b4b}.blue{color:#00a3e0}.yellow{color:#ffc107}
+
+.chart-row{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.chart-box{flex:1;min-width:400px;background:#1a1d24;border:1px solid #2d3139;border-radius:8px;padding:16px}
+.chart-box h3,.full-box h3{font-size:15px;margin-bottom:12px;color:#ddd}
+.full-box{background:#1a1d24;border:1px solid #2d3139;border-radius:8px;padding:16px;margin-bottom:24px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;background:#262730;color:#888;font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.5px}
+td{padding:10px 12px;border-bottom:1px solid #2d3139}
+tr:hover td{background:#1e2029}
+.badge{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;display:inline-block}
+.badge-green{background:#1a3a2a;color:#21c354}.badge-red{background:#3a1a1a;color:#ff4b4b}.badge-yellow{background:#3a3a1a;color:#ffc107}.badge-gray{background:#2d3139;color:#888}
+
+.source-cards{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.src-card{flex:1;min-width:250px;background:#1a1d24;border:1px solid #2d3139;border-radius:8px;padding:20px}
+.src-card h3{font-size:15px;margin-bottom:4px}.src-card .type{font-size:12px;color:#888;margin-bottom:16px}
+.src-card .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2d3139;font-size:13px}
+
+textarea#sql{width:100%;height:120px;background:#262730;border:1px solid #3d4150;border-radius:6px;color:#fff;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:13px;padding:12px;resize:vertical;margin-bottom:12px;outline:none}
+textarea#sql:focus{border-color:#ff4b4b}
+select.preset{background:#262730;border:1px solid #3d4150;color:#fff;padding:8px 12px;border-radius:6px;font-size:13px;margin-bottom:12px;outline:none}
+.btn{padding:8px 24px;background:#ff4b4b;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-weight:600}
+.btn:hover{background:#ff6b6b}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+#q-status{font-size:13px;color:#888;margin-left:12px}
+.loading{text-align:center;padding:40px;color:#888}
+.divider{border-top:1px solid #2d3139;margin:24px 0}
+
+/* Pipeline Diagram */
+.pipeline-diagram{display:flex;gap:0;overflow-x:auto;padding:16px 0;margin-bottom:24px;align-items:flex-start}
+.pipe-col{display:flex;flex-direction:column;gap:10px;min-width:150px}
+.pipe-header{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:8px 12px;text-align:center;border-radius:6px;margin-bottom:4px;color:#888}
+.bronze-h{background:#2a2000;color:#ffc107}.silver-h{background:#002a2a;color:#2E86AB}.gold-h{background:#2a2a00;color:#ffd700}.dash-h{background:#1a2a1a;color:#21c354}
+.pipe-node{background:#1a1d24;border:1px solid #2d3139;border-radius:8px;padding:12px;cursor:pointer;transition:all .2s;position:relative}
+.pipe-node:hover{transform:translateY(-2px);border-color:#555}
+.pipe-node.src{border-left:3px solid #888}
+.pipe-node.bronze{border-left:3px solid #ffc107}
+.pipe-node.silver{border-left:3px solid #2E86AB}
+.pipe-node.gold{border-left:3px solid #ffd700}
+.pipe-node.dash{border-left:3px solid #21c354}
+.pipe-node.quarantine{border-left:3px solid #ff4b4b;opacity:.7}
+.pipe-icon{font-size:11px;font-weight:700;color:#888;background:#262730;display:inline-block;padding:2px 8px;border-radius:4px;margin-bottom:6px}
+.pipe-label{font-size:13px;font-weight:600;margin-bottom:2px}
+.pipe-sub{font-size:11px;color:#888}
+.pipe-node.active{border-color:#ff4b4b;box-shadow:0 0 12px rgba(255,75,75,.3)}
+
+/* Animated Arrows */
+.pipe-arrow-col{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:60px;padding-top:30px}
+.arrow-line{width:40px;height:120px;position:relative;display:flex;align-items:center;justify-content:center}
+.arrow-line::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;background:linear-gradient(to bottom,#2d3139,#555,#2d3139)}
+.arrow-line::after{content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #555}
+.arrow-dot{width:6px;height:6px;border-radius:50%;background:#ff4b4b;position:absolute;left:50%;transform:translateX(-50%);animation:flowDown 2s infinite;opacity:0}
+.dot1{animation-delay:0s}.dot2{animation-delay:.6s}.dot3{animation-delay:1.2s}
+@keyframes flowDown{0%{top:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.arrow-label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-top:8px;text-align:center;font-weight:600}
+
+/* Detail Panel */
+.detail-panel{background:#1a1d24;border:1px solid #ff4b4b;border-radius:8px;padding:20px;animation:slideUp .3s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.detail-panel table{margin-top:12px}
+.detail-panel .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;margin:2px;background:#262730;color:#ccc}
+</style>
+</head>
+<body>
+
+<div id="login-overlay">
+  <div class="login-box">
+    <h1>Data Platform Dashboard</h1>
+    <p>Near Real-Time Pipeline Monitor</p>
+    <input type="text" id="l-user" placeholder="Username" autofocus>
+    <input type="password" id="l-pass" placeholder="Password">
+    <button onclick="login()">Sign In</button>
+    <div class="login-error" id="l-err">Invalid credentials</div>
+  </div>
+</div>
+
+<div id="sidebar" style="display:none">
+  <h2>Data Platform</h2>
+  <div class="subtitle">Near Real-Time Pipeline</div>
+  <a class="nav-item active" data-p="overview">Overview</a>
+  <a class="nav-item" data-p="pipeline">Pipeline Monitor</a>
+  <a class="nav-item" data-p="sources">Data Sources</a>
+  <a class="nav-item" data-p="orders">Orders</a>
+  <a class="nav-item" data-p="payments">Payments</a>
+  <a class="nav-item" data-p="fraud">Fraud Analysis</a>
+  <a class="nav-item" data-p="query">Query Explorer</a>
+  <a class="nav-item" data-p="howitworks">How It Works</a>
+  <div class="sidebar-footer">
+    <span>ap-southeast-2</span>
+    <span>data_platform_gold</span>
+    <div id="signout" onclick="logout()">Sign Out</div>
+  </div>
+</div>
+
+<div id="main" style="display:none">
+  <div class="page active" id="p-overview"><div class="loading">Loading...</div></div>
+  <div class="page" id="p-pipeline"><div class="loading">Loading...</div></div>
+  <div class="page" id="p-sources"><div class="loading">Loading...</div></div>
+  <div class="page" id="p-orders"><div class="loading">Loading...</div></div>
+  <div class="page" id="p-payments"><div class="loading">Loading...</div></div>
+  <div class="page" id="p-fraud"><div class="loading">Loading...</div></div>
+  <div class="page" id="p-query">
+    <h2 class="page-title">Query Explorer</h2>
+    <p style="color:#888;font-size:13px;margin-bottom:12px">Database: data_platform_gold &nbsp;|&nbsp; Tables: fact_orders, fact_payments, dim_users, agg_daily_summary</p>
+    <select class="preset" id="q-preset" onchange="document.getElementById('sql').value=this.value">
+      <option value="">-- Preset queries --</option>
+      <option value="SELECT 'fact_orders' AS tbl, COUNT(*) AS cnt FROM fact_orders&#10;UNION ALL SELECT 'fact_payments', COUNT(*) FROM fact_payments&#10;UNION ALL SELECT 'dim_users', COUNT(*) FROM dim_users&#10;UNION ALL SELECT 'agg_daily_summary', COUNT(*) FROM agg_daily_summary">Row counts</option>
+      <option value="SELECT status, COUNT(*) AS orders, ROUND(SUM(order_amount),2) AS revenue&#10;FROM fact_orders GROUP BY status ORDER BY revenue DESC">Revenue by status</option>
+      <option value="SELECT payment_method, COUNT(*) AS txns, ROUND(SUM(amount),2) AS total&#10;FROM fact_payments GROUP BY payment_method ORDER BY total DESC">Payment methods</option>
+      <option value="SELECT order_date, total_orders, total_revenue, fraud_rate_pct&#10;FROM agg_daily_summary ORDER BY order_date DESC LIMIT 7">Last 7 days</option>
+      <option value="SELECT order_id, user_id, order_amount, fraud_type, fraud_risk_score&#10;FROM fact_orders WHERE is_fraud_flagged=true ORDER BY fraud_risk_score DESC LIMIT 20">Top fraud orders</option>
+      <option value="SELECT user_id, COUNT(*) AS orders, ROUND(SUM(order_amount),2) AS spend&#10;FROM fact_orders GROUP BY user_id ORDER BY spend DESC LIMIT 20">Top customers</option>
+    </select>
+    <textarea id="sql" placeholder="SELECT * FROM fact_orders LIMIT 10"></textarea>
+    <div style="display:flex;align-items:center;margin-bottom:16px">
+      <button class="btn" id="q-btn" onclick="runQuery()">Run Query</button>
+      <span id="q-status"></span>
+    </div>
+    <div id="q-result"></div>
+  </div>
+
+  <!-- How It Works -->
+  <div class="page" id="p-howitworks">
+    <h2 class="page-title">How It Works - Data Pipeline Architecture</h2>
+    <p style="color:#888;font-size:14px;margin-bottom:24px">Click each layer to see transformation details. Data flows from external sources through Bronze, Silver, and Gold layers.</p>
+
+    <!-- Animated Pipeline Diagram -->
+    <div class="pipeline-diagram">
+      <!-- Sources Column -->
+      <div class="pipe-col">
+        <div class="pipe-header">Data Sources</div>
+        <div class="pipe-node src" id="n-pg" onclick="showDetail('pg')">
+          <div class="pipe-icon">DB</div>
+          <div class="pipe-label">PostgreSQL</div>
+          <div class="pipe-sub">Orders, Users, Items</div>
+        </div>
+        <div class="pipe-node src" id="n-stripe" onclick="showDetail('stripe')">
+          <div class="pipe-icon">API</div>
+          <div class="pipe-label">Stripe API</div>
+          <div class="pipe-sub">Payments (NDJSON)</div>
+        </div>
+        <div class="pipe-node src" id="n-sftp" onclick="showDetail('sftp')">
+          <div class="pipe-icon">SFTP</div>
+          <div class="pipe-label">SFTP Server</div>
+          <div class="pipe-sub">Fraud Flags (CSV)</div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="pipe-arrow-col">
+        <div class="arrow-line"><div class="arrow-dot dot1"></div><div class="arrow-dot dot2"></div><div class="arrow-dot dot3"></div></div>
+        <div class="arrow-label">Ingest</div>
+      </div>
+
+      <!-- Bronze -->
+      <div class="pipe-col">
+        <div class="pipe-header bronze-h">Bronze (Raw)</div>
+        <div class="pipe-node bronze" id="n-b-orders" onclick="showDetail('b-orders')">
+          <div class="pipe-label">orders.csv</div>
+          <div class="pipe-sub">510K rows (with dupes)</div>
+        </div>
+        <div class="pipe-node bronze" id="n-b-users" onclick="showDetail('b-users')">
+          <div class="pipe-label">users.csv</div>
+          <div class="pipe-sub">10K rows (PII in clear)</div>
+        </div>
+        <div class="pipe-node bronze" id="n-b-payments" onclick="showDetail('b-payments')">
+          <div class="pipe-label">payments.ndjson</div>
+          <div class="pipe-sub">512K rows (nested JSON)</div>
+        </div>
+        <div class="pipe-node bronze" id="n-b-fraud" onclick="showDetail('b-fraud')">
+          <div class="pipe-label">fraud_flags_*.csv</div>
+          <div class="pipe-sub">92 daily files</div>
+        </div>
+        <div class="pipe-node bronze" id="n-b-items" onclick="showDetail('b-items')">
+          <div class="pipe-label">order_items.csv</div>
+          <div class="pipe-sub">1.05M rows</div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="pipe-arrow-col">
+        <div class="arrow-line"><div class="arrow-dot dot1"></div><div class="arrow-dot dot2"></div><div class="arrow-dot dot3"></div></div>
+        <div class="arrow-label">EC2 PySpark</div>
+      </div>
+
+      <!-- Silver -->
+      <div class="pipe-col">
+        <div class="pipe-header silver-h">Silver (Clean)</div>
+        <div class="pipe-node silver" id="n-s-orders" onclick="showDetail('s-orders')">
+          <div class="pipe-label">silver_orders</div>
+          <div class="pipe-sub">495K rows (deduped)</div>
+        </div>
+        <div class="pipe-node silver" id="n-s-users" onclick="showDetail('s-users')">
+          <div class="pipe-label">silver_users</div>
+          <div class="pipe-sub">10K rows (PII hashed)</div>
+        </div>
+        <div class="pipe-node silver" id="n-s-payments" onclick="showDetail('s-payments')">
+          <div class="pipe-label">silver_payments</div>
+          <div class="pipe-sub">512K rows (flattened)</div>
+        </div>
+        <div class="pipe-node silver" id="n-s-fraud" onclick="showDetail('s-fraud')">
+          <div class="pipe-label">silver_fraud_flags</div>
+          <div class="pipe-sub">12.4K rows (validated)</div>
+        </div>
+        <div class="pipe-node silver" id="n-s-items" onclick="showDetail('s-items')">
+          <div class="pipe-label">silver_order_items</div>
+          <div class="pipe-sub">1.05M rows (validated)</div>
+        </div>
+        <div class="pipe-node quarantine" onclick="showDetail('quarantine')">
+          <div class="pipe-label">quarantine/</div>
+          <div class="pipe-sub">Rejected rows + files</div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="pipe-arrow-col">
+        <div class="arrow-line"><div class="arrow-dot dot1"></div><div class="arrow-dot dot2"></div><div class="arrow-dot dot3"></div></div>
+        <div class="arrow-label">AWS Glue</div>
+      </div>
+
+      <!-- Gold -->
+      <div class="pipe-col">
+        <div class="pipe-header gold-h">Gold (Business)</div>
+        <div class="pipe-node gold" id="n-g-fact-orders" onclick="showDetail('g-fact-orders')">
+          <div class="pipe-label">fact_orders</div>
+          <div class="pipe-sub">Orders + Payments + Fraud</div>
+        </div>
+        <div class="pipe-node gold" id="n-g-fact-payments" onclick="showDetail('g-fact-payments')">
+          <div class="pipe-label">fact_payments</div>
+          <div class="pipe-sub">Payment detail + context</div>
+        </div>
+        <div class="pipe-node gold" id="n-g-dim-users" onclick="showDetail('g-dim-users')">
+          <div class="pipe-label">dim_users</div>
+          <div class="pipe-sub">SCD Type 2</div>
+        </div>
+        <div class="pipe-node gold" id="n-g-agg" onclick="showDetail('g-agg')">
+          <div class="pipe-label">agg_daily_summary</div>
+          <div class="pipe-sub">Daily KPIs</div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="pipe-arrow-col">
+        <div class="arrow-line"><div class="arrow-dot dot1"></div><div class="arrow-dot dot2"></div><div class="arrow-dot dot3"></div></div>
+        <div class="arrow-label">Athena</div>
+      </div>
+
+      <!-- Output -->
+      <div class="pipe-col">
+        <div class="pipe-header dash-h">Dashboard</div>
+        <div class="pipe-node dash">
+          <div class="pipe-label">This Dashboard</div>
+          <div class="pipe-sub">Live queries via Lambda</div>
+        </div>
+        <div class="pipe-node dash">
+          <div class="pipe-label">Athena Console</div>
+          <div class="pipe-sub">Ad-hoc SQL</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail Panel -->
+    <div class="detail-panel" id="detail-panel" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h3 id="detail-title" style="font-size:16px"></h3>
+        <span style="cursor:pointer;color:#888;font-size:18px" onclick="document.getElementById('detail-panel').style.display='none'">&times;</span>
+      </div>
+      <div id="detail-body"></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="full-box" style="margin-top:24px">
+      <h3>Architecture Summary</h3>
+      <table>
+        <tr><th>Layer</th><th>Purpose</th><th>Format</th><th>Runs On</th><th>Key Operations</th></tr>
+        <tr><td><span class="badge badge-yellow">Bronze</span></td><td>Raw data exactly as received</td><td>CSV, NDJSON</td><td>S3</td><td>No transformation — land and store</td></tr>
+        <tr><td><span class="badge badge-gray" style="background:#1a3a3a;color:#2E86AB">Silver</span></td><td>Cleaned, validated, deduplicated</td><td>Parquet (partitioned)</td><td>EC2 (PySpark)</td><td>Dedup, PII masking, schema validation, type casting</td></tr>
+        <tr><td><span class="badge badge-green" style="background:#3a3a1a;color:#ffc107">Gold</span></td><td>Business-ready star schema</td><td>Parquet (partitioned)</td><td>AWS Glue</td><td>JOIN sources, aggregate, SCD Type 2, compute KPIs</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='%%API_URL%%';
+const CREDS={u:'%%DASHBOARD_USER%%',p:'%%DASHBOARD_PASS%%'};
+const PL={paper_bgcolor:'#1a1d24',plot_bgcolor:'#1a1d24',font:{color:'#ccc',size:12},margin:{t:10,b:40,l:60,r:20},xaxis:{gridcolor:'#2d3139'},yaxis:{gridcolor:'#2d3139'},height:300};
+const PC={responsive:true,displayModeBar:false};
+const loaded={};
+
+function $(id){return document.getElementById(id)}
+function fmt(n){return Number(n).toLocaleString()}
+function fmtD(n){return '$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function kpi(l,v,c){return `<div class="kpi"><div class="label">${l}</div><div class="val ${c||''}">${v}</div></div>`}
+function badge(v){const m={SUCCEEDED:'green',FAILED:'red',RUNNING:'yellow'};return `<span class="badge badge-${m[v]||'gray'}">${v}</span>`}
+function tbl(data,cols){if(!data||!data.length)return'<p style="color:#888">No data</p>';const c=cols||Object.keys(data[0]);let h='<table><tr>'+c.map(k=>`<th>${k}</th>`).join('')+'</tr>';data.forEach(r=>{h+='<tr>'+c.map(k=>{let v=r[k]??'-';if(k.toLowerCase().includes('status'))v=badge(v);return`<td>${v}</td>`}).join('')+'</tr>'});return h+'</table>'}
+
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+async function q(sql){return api({type:'athena',query:sql})}
+
+function login(){
+  if($(('l-user')).value===CREDS.u&&$('l-pass').value===CREDS.p){
+    $('login-overlay').style.display='none';$('sidebar').style.display='flex';$('main').style.display='block';
+    loadPage('overview');
+  }else $('l-err').style.display='block';
+}
+function logout(){$('login-overlay').style.display='flex';$('sidebar').style.display='none';$('main').style.display='none'}
+$('l-pass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active');
+    const pg=el.dataset.p;
+    $('p-'+pg).classList.add('active');
+    loadPage(pg);
+  });
+});
+
+async function loadPage(pg){
+  if(pg==='query'||pg==='howitworks')return;
+  const el=$('p-'+pg);
+  el.innerHTML='<div class="loading">Loading live data...</div>';
+  try{
+    if(pg==='overview')await renderOverview(el);
+    else if(pg==='pipeline')await renderPipeline(el);
+    else if(pg==='sources')await renderSources(el);
+    else if(pg==='orders')await renderOrders(el);
+    else if(pg==='payments')await renderPayments(el);
+    else if(pg==='fraud')await renderFraud(el);
+  }catch(e){el.innerHTML=`<p style="color:#ff4b4b">Error: ${e.message}</p>`}
+}
+
+async function renderOverview(el){
+  const [counts,daily]=await Promise.all([
+    q("SELECT 'fact_orders' AS t,COUNT(*) AS c FROM fact_orders UNION ALL SELECT 'fact_payments',COUNT(*) FROM fact_payments UNION ALL SELECT 'dim_users',COUNT(*) FROM dim_users UNION ALL SELECT 'agg_daily_summary',COUNT(*) FROM agg_daily_summary"),
+    q("SELECT order_date,total_orders,total_revenue,unique_customers,fraud_rate_pct,avg_order_value FROM agg_daily_summary ORDER BY order_date")
+  ]);
+  const rc=counts.rows;const d=daily.rows;
+  el.innerHTML=`<h2 class="page-title">Overview - Gold Layer KPIs</h2>
+    <div class="kpi-row">${rc.map(r=>kpi(r.t.replace(/_/g,' '),fmt(r.c),'blue')).join('')}</div>
+    <div class="full-box"><h3>Daily Revenue Trend</h3><div id="c-rev"></div></div>
+    <div class="chart-row"><div class="chart-box"><h3>Daily Order Volume</h3><div id="c-ord"></div></div>
+    <div class="chart-box"><h3>Fraud Rate (%)</h3><div id="c-fr"></div></div></div>`;
+  const dates=d.map(r=>r.order_date),rev=d.map(r=>+r.total_revenue),ords=d.map(r=>+r.total_orders),fr=d.map(r=>+r.fraud_rate_pct);
+  Plotly.newPlot('c-rev',[{x:dates,y:rev,type:'scatter',fill:'tozeroy',line:{color:'#2E86AB'}}],{...PL,height:320},PC);
+  Plotly.newPlot('c-ord',[{x:dates,y:ords,type:'bar',marker:{color:'#A23B72'}}],PL,PC);
+  Plotly.newPlot('c-fr',[{x:dates,y:fr,type:'scatter',line:{color:'#E84855'}}],PL,PC);
+}
+
+async function renderPipeline(el){
+  const data=await api({type:'glue_runs'});
+  const runs=data.job_runs||[];const cr=data.crawler||{};
+  const succ=runs.filter(r=>r.status==='SUCCEEDED').length;
+  const fail=runs.filter(r=>r.status==='FAILED').length;
+  el.innerHTML=`<h2 class="page-title">Pipeline Monitor</h2>
+    <div class="kpi-row">${kpi('Total Runs',runs.length)}${kpi('Succeeded',succ,'green')}${kpi('Failed',fail,fail?'red':'')}${kpi('Last Run',runs[0]?.started?.split('T')[0]||'-')}</div>
+    <div class="full-box"><h3>Glue ETL Job Runs - silver-to-gold-etl</h3><div id="t-runs"></div></div>
+    <div class="full-box"><h3>Glue Crawler - gold-table-crawler</h3>
+    <div class="kpi-row">${kpi('State',cr.state||'-')}${kpi('Last Status',cr.last_status||'-','green')}${kpi('Tables in Catalog',cr.tables_in_catalog||0,'blue')}</div>
+    <div style="margin-top:12px;color:#888;font-size:13px">Tables: ${cr.table_names||'-'}</div></div>`;
+  $('t-runs').innerHTML=tbl(runs.map(r=>({"Job Run ID":r.id.substring(0,28)+'...',Status:r.status,Started:r.started,"Duration (s)":r.duration,Workers:r.workers,"Glue Version":r.version,Error:r.error||'-'})));
+}
+
+async function renderSources(el){
+  const data=await api({type:'data_sources'});
+  el.innerHTML=`<h2 class="page-title">Data Sources - Bronze Layer</h2>
+    <div class="source-cards">${Object.values(data).map(s=>`<div class="src-card"><h3>${s.name}</h3><div class="type">${s.type}</div>
+      <div class="row"><span>Files</span><strong>${s.file_count}</strong></div>
+      <div class="row"><span>Total Size</span><strong>${s.total_size_mb} MB</strong></div></div>`).join('')}</div>
+    <div class="divider"></div>
+    <div class="full-box"><h3>Bronze to Silver Processing Summary</h3>
+    <table><tr><th>Source</th><th>Bronze</th><th>Silver</th><th>Transformations</th></tr>
+    <tr><td>PostgreSQL Orders</td><td>CSV</td><td>Parquet</td><td>Dedup on order_id, null key rejection, amount validation</td></tr>
+    <tr><td>PostgreSQL Users</td><td>CSV</td><td>Parquet</td><td>PII masking (SHA-256 on email, phone, name)</td></tr>
+    <tr><td>PostgreSQL Order Items</td><td>CSV</td><td>Parquet</td><td>Line total validation</td></tr>
+    <tr><td>Stripe Payments</td><td>NDJSON</td><td>Parquet</td><td>JSON flatten, cents to dollars, charge_id dedup</td></tr>
+    <tr><td>SFTP Fraud Flags</td><td>Daily CSVs</td><td>Parquet</td><td>Schema validation, MD5 file dedup, corrupt rejection</td></tr></table></div>`;
+}
+
+async function renderOrders(el){
+  const [status,topDays,topCust]=await Promise.all([
+    q("SELECT status,COUNT(*) AS orders,ROUND(SUM(order_amount),2) AS revenue FROM fact_orders GROUP BY status ORDER BY revenue DESC"),
+    q("SELECT order_date,total_orders,total_revenue,avg_order_value FROM agg_daily_summary ORDER BY total_revenue DESC LIMIT 10"),
+    q("SELECT user_id,COUNT(*) AS order_count,ROUND(SUM(order_amount),2) AS total_spend,SUM(CASE WHEN is_fraud_flagged THEN 1 ELSE 0 END) AS fraud_flags FROM fact_orders GROUP BY user_id ORDER BY total_spend DESC LIMIT 20")
+  ]);
+  const s=status.rows;const colors=['#2E86AB','#A23B72','#21c354','#ffc107','#E84855','#7b68ee'];
+  el.innerHTML=`<h2 class="page-title">Orders Analysis</h2>
+    <div class="chart-row"><div class="chart-box"><h3>Orders by Status</h3><div id="c-spie"></div></div>
+    <div class="chart-box"><h3>Revenue by Status</h3><div id="c-sbar"></div></div></div>
+    <div class="full-box"><h3>Top 10 Revenue Days</h3><div id="t-days"></div></div>
+    <div class="full-box"><h3>Top 20 Customers by Spend</h3><div id="t-cust"></div></div>`;
+  Plotly.newPlot('c-spie',[{labels:s.map(r=>r.status),values:s.map(r=>+r.orders),type:'pie',marker:{colors},textinfo:'label+percent'}],{...PL,height:320,showlegend:false},PC);
+  Plotly.newPlot('c-sbar',[{x:s.map(r=>r.status),y:s.map(r=>+r.revenue),type:'bar',marker:{color:colors}}],{...PL,height:320},PC);
+  $('t-days').innerHTML=tbl(topDays.rows.map(r=>({Date:r.order_date,Orders:fmt(r.total_orders),Revenue:fmtD(r.total_revenue),'Avg Order':fmtD(r.avg_order_value)})));
+  $('t-cust').innerHTML=tbl(topCust.rows.map(r=>({'User ID':r.user_id,Orders:fmt(r.order_count),'Total Spend':fmtD(r.total_spend),'Fraud Flags':r.fraud_flags})));
+}
+
+async function renderPayments(el){
+  const [methods,split]=await Promise.all([
+    q("SELECT payment_method,COUNT(*) AS txn_count,ROUND(SUM(amount),2) AS total_amount,ROUND(AVG(amount),2) AS avg_amount FROM fact_payments GROUP BY payment_method ORDER BY total_amount DESC"),
+    q("SELECT has_split_payment,COUNT(*) AS order_count,ROUND(AVG(order_amount),2) AS avg_amount FROM fact_orders GROUP BY has_split_payment")
+  ]);
+  const m=methods.rows;const colors=['#2E86AB','#A23B72','#21c354','#ffc107','#E84855'];
+  el.innerHTML=`<h2 class="page-title">Payments Analysis</h2>
+    <div class="chart-row"><div class="chart-box"><h3>Transaction Volume by Method</h3><div id="c-ppie"></div></div>
+    <div class="chart-box"><h3>Total Amount by Method</h3><div id="c-pbar"></div></div></div>
+    <div class="full-box"><h3>Split vs Single Payments</h3><div id="t-split"></div></div>`;
+  Plotly.newPlot('c-ppie',[{labels:m.map(r=>r.payment_method),values:m.map(r=>+r.txn_count),type:'pie',marker:{colors},textinfo:'label+percent'}],{...PL,height:320,showlegend:false},PC);
+  Plotly.newPlot('c-pbar',[{x:m.map(r=>r.payment_method),y:m.map(r=>+r.total_amount),type:'bar',marker:{color:'#2E86AB'}}],{...PL,height:320},PC);
+  $('t-split').innerHTML=tbl(split.rows.map(r=>({Type:r.has_split_payment==='true'?'Split Payment':'Single Payment',Orders:fmt(r.order_count),'Avg Amount':fmtD(r.avg_amount)})));
+}
+
+async function renderFraud(el){
+  const [summary,types,daily,topF]=await Promise.all([
+    q("SELECT COUNT(*) AS total,SUM(CASE WHEN is_fraud_flagged THEN 1 ELSE 0 END) AS flagged,ROUND(100.0*SUM(CASE WHEN is_fraud_flagged THEN 1 ELSE 0 END)/COUNT(*),2) AS rate,ROUND(SUM(CASE WHEN is_fraud_flagged THEN order_amount ELSE 0 END),2) AS amount FROM fact_orders"),
+    q("SELECT fraud_type,COUNT(*) AS cnt,ROUND(AVG(fraud_risk_score),1) AS avg_risk FROM fact_orders WHERE is_fraud_flagged=true AND fraud_type IS NOT NULL GROUP BY fraud_type ORDER BY cnt DESC"),
+    q("SELECT order_date,fraud_flagged_orders,fraud_rate_pct FROM agg_daily_summary ORDER BY order_date"),
+    q("SELECT order_id,user_id,order_date,order_amount,fraud_type,fraud_risk_score,fraud_reason FROM fact_orders WHERE is_fraud_flagged=true ORDER BY fraud_risk_score DESC LIMIT 20")
+  ]);
+  const fs=summary.rows[0]||{};const colors=['#2E86AB','#A23B72','#21c354','#ffc107','#E84855'];
+  el.innerHTML=`<h2 class="page-title">Fraud Analysis</h2>
+    <div class="kpi-row">${kpi('Fraud Flagged',fmt(fs.flagged||0),'red')}${kpi('Fraud Rate',(fs.rate||0)+'%','red')}${kpi('Fraud Amount',fmtD(fs.amount||0),'yellow')}${kpi('Total Orders',fmt(fs.total||0))}</div>
+    <div class="chart-row"><div class="chart-box"><h3>Fraud by Type</h3><div id="c-ftypes"></div></div>
+    <div class="chart-box"><h3>Fraud Rate by Day</h3><div id="c-fdaily"></div></div></div>
+    <div class="full-box"><h3>Highest Risk Fraud-Flagged Orders</h3><div id="t-fraud"></div></div>`;
+  const t=types.rows;const d=daily.rows;
+  Plotly.newPlot('c-ftypes',[{x:t.map(r=>r.fraud_type),y:t.map(r=>+r.cnt),type:'bar',marker:{color:colors}}],{...PL,height:320,xaxis:{type:'category',gridcolor:'#2d3139'}},PC);
+  Plotly.newPlot('c-fdaily',[{x:d.map(r=>r.order_date),y:d.map(r=>+r.fraud_rate_pct),type:'scatter',fill:'tozeroy',line:{color:'#E84855'}}],PL,PC);
+  $('t-fraud').innerHTML=tbl(topF.rows.map(r=>({'Order ID':r.order_id,User:r.user_id,Date:r.order_date,Amount:fmtD(r.order_amount),Type:r.fraud_type,'Risk Score':r.fraud_risk_score,Reason:r.fraud_reason})));
+}
+
+async function runQuery(){
+  const sql=$('sql').value.trim();if(!sql)return;
+  $('q-btn').disabled=true;$('q-status').textContent='Running...';$('q-status').style.color='#ffc107';$('q-result').innerHTML='';
+  try{
+    const data=await q(sql);
+    if(data.error){$('q-status').textContent='Error: '+data.error;$('q-status').style.color='#ff4b4b';}
+    else{$('q-status').textContent=`Done in ${data.duration}s - ${data.rows.length} rows`;$('q-status').style.color='#21c354';
+      $('q-result').innerHTML=data.rows.length?tbl(data.rows):'<p style="color:#888">No results</p>';}
+  }catch(e){$('q-status').textContent='Error: '+e.message;$('q-status').style.color='#ff4b4b';}
+  $('q-btn').disabled=false;
+}
+
+// How It Works - Detail Panel
+const DETAILS={
+  'pg':{title:'PostgreSQL (OLTP Database)',body:'<p style="color:#ccc;margin-bottom:12px">Source system for transactional data. Contains orders, users, order items, and address history.</p><p style="color:#888;font-size:13px"><strong>Production ingestion:</strong> AWS DMS with CDC (Change Data Capture) reads the WAL every 5 minutes. No full table scans.</p><div style="margin-top:12px"><span class="tag">orders</span><span class="tag">users</span><span class="tag">order_items</span><span class="tag">user_address_history</span></div>'},
+  'stripe':{title:'Stripe REST API',body:'<p style="color:#ccc;margin-bottom:12px">Payment processor. Returns NDJSON (one JSON object per line) with nested metadata, amounts in cents.</p><p style="color:#888;font-size:13px"><strong>Production ingestion:</strong> Lambda function (outside VPC) calls Stripe API every 5 minutes with exponential backoff for rate limits (60 req/min). Writes to S3 Bronze.</p><div style="margin-top:12px"><span class="tag">rate limited: 60 req/min</span><span class="tag">amounts in cents</span><span class="tag">nested JSON</span></div>'},
+  'sftp':{title:'SFTP Fraud Flags',body:'<p style="color:#ccc;margin-bottom:12px">External fraud detection partner uploads daily CSV files via SFTP.</p><p style="color:#888;font-size:13px"><strong>Production ingestion:</strong> AWS Transfer Family provides managed SFTP endpoint. Partner pushes files, they land directly in S3 Bronze.</p><div style="margin-top:12px"><span class="tag">daily batch</span><span class="tag">CSV format</span><span class="tag">external partner</span></div>'},
+  'b-orders':{title:'Bronze: orders.csv',body:'<p style="color:#ccc;margin-bottom:12px">Raw order data exactly as extracted. Contains intentional edge cases:</p><table><tr><th>Edge Case</th><th>Count</th><th>Purpose</th></tr><tr><td>Duplicate rows</td><td>~10,000 (2%)</td><td>Dedup testing</td></tr><tr><td>NULL user_id</td><td>~5,000 (1%)</td><td>DQ completeness check</td></tr><tr><td>Late-arriving orders</td><td>~15,000 (3%)</td><td>Out-of-order handling</td></tr></table>'},
+  'b-users':{title:'Bronze: users.csv',body:'<p style="color:#ccc;margin-bottom:12px">Raw user data with PII in cleartext. Edge cases:</p><table><tr><th>Edge Case</th><th>Count</th><th>Purpose</th></tr><tr><td>Malformed emails</td><td>~300 (3%)</td><td>DQ validation</td></tr><tr><td>NULL phone numbers</td><td>~200 (2%)</td><td>DQ validation</td></tr><tr><td>Address changes</td><td>~800 (8%)</td><td>SCD Type 2 demo</td></tr></table><div style="margin-top:12px;color:#ff4b4b;font-size:12px">Contains PII: name, email, phone, DOB, address</div>'},
+  'b-payments':{title:'Bronze: payments.ndjson',body:'<p style="color:#ccc;margin-bottom:12px">Raw Stripe payment data. One JSON object per line with nested fields.</p><table><tr><th>Characteristic</th><th>Detail</th></tr><tr><td>Format</td><td>NDJSON (newline-delimited JSON)</td></tr><tr><td>Amounts</td><td>In cents (Stripe convention)</td></tr><tr><td>Nested fields</td><td>metadata.order_id, metadata.source</td></tr><tr><td>Split payments</td><td>~8% of orders have 2 payment methods</td></tr></table>'},
+  'b-fraud':{title:'Bronze: fraud_flags_*.csv',body:'<p style="color:#ccc;margin-bottom:12px">Daily CSV files from fraud detection partner. Includes test files:</p><table><tr><th>File</th><th>Issue</th><th>Handling</th></tr><tr><td>fraud_flags_*_corrupt.csv</td><td>Only 2 columns (expected 10)</td><td>Rejected by schema validation</td></tr><tr><td>fraud_flags_*_duplicate.csv</td><td>Same MD5 hash as another file</td><td>Rejected by file-level dedup</td></tr></table>'},
+  'b-items':{title:'Bronze: order_items.csv',body:'<p style="color:#ccc;margin-bottom:12px">Line items for each order. 1-5 items per order.</p><table><tr><th>Field</th><th>Detail</th></tr><tr><td>Records</td><td>~1.05M rows</td></tr><tr><td>Validation</td><td>line_total should equal quantity * unit_price</td></tr><tr><td>Categories</td><td>10 product categories, 50 products</td></tr></table>'},
+  's-orders':{title:'Silver: silver_orders',body:'<p style="color:#ccc;margin-bottom:12px">Cleaned orders. Transformations applied:</p><table><tr><th>Step</th><th>Action</th><th>Result</th></tr><tr><td>1. Quarantine</td><td>Reject NULL order_id or user_id</td><td>~5,115 rows to quarantine/</td></tr><tr><td>2. Deduplicate</td><td>Window function on order_id, keep latest</td><td>~9,885 dupes removed</td></tr><tr><td>3. Validate</td><td>total_amount > 0</td><td>Invalid amounts removed</td></tr><tr><td>4. Cast types</td><td>Dates, timestamps, doubles</td><td>Parquet with proper types</td></tr></table><p style="margin-top:12px;color:#888;font-size:12px">Output: Parquet, partitioned by order_date</p>'},
+  's-users':{title:'Silver: silver_users',body:'<p style="color:#ccc;margin-bottom:12px">PII-masked users. Transformations:</p><table><tr><th>Field</th><th>Action</th></tr><tr><td>email</td><td>SHA-256 hash &rarr; email_hash</td></tr><tr><td>phone</td><td>SHA-256 hash &rarr; phone_hash</td></tr><tr><td>first_name + last_name</td><td>SHA-256 hash &rarr; name_hash</td></tr><tr><td>email format</td><td>Flagged as email_valid (boolean)</td></tr></table><p style="margin-top:12px;color:#21c354;font-size:12px">Raw PII columns DROPPED. Only hashes remain. Location data kept for analytics.</p>'},
+  's-payments':{title:'Silver: silver_payments',body:'<p style="color:#ccc;margin-bottom:12px">Flattened and converted payments:</p><table><tr><th>Step</th><th>Action</th></tr><tr><td>Flatten JSON</td><td>metadata.order_id, metadata.source &rarr; top-level columns</td></tr><tr><td>Convert amount</td><td>cents &divide; 100 &rarr; dollars</td></tr><tr><td>Hash PII</td><td>receipt_email &rarr; SHA-256 hash</td></tr><tr><td>Dedup</td><td>Window on charge_id</td></tr><tr><td>Extract</td><td>card_last4, card_brand, risk_score</td></tr></table>'},
+  's-fraud':{title:'Silver: silver_fraud_flags',body:'<p style="color:#ccc;margin-bottom:12px">Validated fraud files. Per-file processing:</p><table><tr><th>Step</th><th>Action</th><th>Result</th></tr><tr><td>1. MD5 hash</td><td>Hash each file, skip duplicates</td><td>1 duplicate rejected</td></tr><tr><td>2. Schema check</td><td>Verify 10 columns present</td><td>1 corrupt file rejected</td></tr><tr><td>3. Empty rows</td><td>Filter null flag_id</td><td>Empty rows removed</td></tr><tr><td>4. Union all</td><td>Combine 90 valid files</td><td>12,404 fraud flags</td></tr></table><p style="margin-top:12px;color:#888;font-size:12px">Rejected files logged to quarantine/fraud_rejected_files</p>'},
+  's-items':{title:'Silver: silver_order_items',body:'<p style="color:#ccc;margin-bottom:12px">Validated order items:</p><table><tr><th>Step</th><th>Action</th></tr><tr><td>Validate totals</td><td>Check |line_total - (quantity * unit_price)| < 0.01</td></tr><tr><td>Flag mismatches</td><td>total_valid boolean column added</td></tr><tr><td>Cast types</td><td>quantity (int), unit_price (double), line_total (double)</td></tr></table>'},
+  'quarantine':{title:'Quarantine Zone',body:'<p style="color:#ccc;margin-bottom:12px">Bad data is never deleted — it goes to quarantine for investigation.</p><table><tr><th>Quarantine Table</th><th>Contents</th></tr><tr><td>orders_null_keys</td><td>Orders with NULL order_id or user_id (~5,115 rows)</td></tr><tr><td>fraud_rejected_files</td><td>Log of corrupt/duplicate files with rejection reason</td></tr></table><p style="margin-top:12px;color:#888;font-size:12px">This supports the "no data loss" requirement — bad data is isolated, not discarded.</p>'},
+  'g-fact-orders':{title:'Gold: fact_orders',body:'<p style="color:#ccc;margin-bottom:12px">Core fact table. Three Silver tables joined:</p><p style="color:#888;font-size:13px;margin-bottom:8px"><strong>silver_orders</strong> LEFT JOIN <strong>silver_payments</strong> (aggregated per order) LEFT JOIN <strong>silver_fraud_flags</strong> (aggregated per order)</p><table><tr><th>New Column</th><th>Source</th></tr><tr><td>payment_count, payment_total</td><td>Aggregated from silver_payments</td></tr><tr><td>has_split_payment</td><td>payment_count > 1</td></tr><tr><td>is_fraud_flagged, fraud_type, fraud_risk_score</td><td>Aggregated from silver_fraud_flags</td></tr><tr><td>payment_gap</td><td>order_amount - payment_total</td></tr></table>'},
+  'g-fact-payments':{title:'Gold: fact_payments',body:'<p style="color:#ccc;margin-bottom:12px">Payment-level detail with order context joined in:</p><p style="color:#888;font-size:13px;margin-bottom:8px"><strong>silver_payments</strong> LEFT JOIN <strong>silver_orders</strong> (order_date, status)</p><p style="color:#ccc;font-size:13px">One row per payment. Split-payment orders have multiple rows.</p>'},
+  'g-dim-users':{title:'Gold: dim_users (SCD Type 2)',body:'<p style="color:#ccc;margin-bottom:12px">Slowly Changing Dimension. Users with address changes have multiple rows:</p><table><tr><th>Column</th><th>Purpose</th></tr><tr><td>user_key</td><td>Surrogate key: SHA-256(user_id + valid_from)</td></tr><tr><td>valid_from / valid_to</td><td>Date range this address was active</td></tr><tr><td>is_current</td><td>Boolean flag for current address</td></tr></table><p style="margin-top:12px;color:#888;font-size:13px">~92% of users: 1 row (no address change)<br>~8% of users: 2 rows (old + new address)</p>'},
+  'g-agg':{title:'Gold: agg_daily_summary',body:'<p style="color:#ccc;margin-bottom:12px">Pre-aggregated daily KPIs from fact_orders, grouped by order_date:</p><table><tr><th>Metric</th><th>Description</th></tr><tr><td>total_orders, unique_customers</td><td>Volume metrics</td></tr><tr><td>total_revenue, avg/max/min_order_value</td><td>Revenue metrics</td></tr><tr><td>fraud_flagged_orders, fraud_rate_pct</td><td>Fraud metrics</td></tr><tr><td>split_payment_orders</td><td>Payment complexity</td></tr><tr><td>delivered/refunded/cancelled/pending_count</td><td>Status breakdown</td></tr></table><p style="margin-top:12px;color:#888;font-size:12px">This is what the dashboard Overview page reads for fast rendering.</p>'},
+};
+
+function showDetail(key){
+  const d=DETAILS[key];if(!d)return;
+  document.querySelectorAll('.pipe-node').forEach(n=>n.classList.remove('active'));
+  const node=document.getElementById('n-'+key);if(node)node.classList.add('active');
+  $('detail-title').textContent=d.title;
+  $('detail-body').innerHTML=d.body;
+  $('detail-panel').style.display='block';
+  $('detail-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+</script>
+</body>
+</html>

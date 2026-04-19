@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- ============================================================= -->
+    <!-- v005 — Audit columns (created_by, updated_by)                  -->
+    <!-- Trigger: Compliance requires traceability of all changes      -->
+    <!--                                                                -->
+    <!-- PIPELINE IMPACT (schema evolution example):                   -->
+    <!-- - New columns appear in Bronze CSVs                           -->
+    <!-- - Spark reader with strict schema v1 would REJECT these cols  -->
+    <!-- - Solution: bump schema to v2, update contracts               -->
+    <!-- - Set mergeSchema=true during transition to avoid downtime    -->
+    <!-- ============================================================= -->
+
+    <changeSet id="v005-orders-audit" author="data-platform-team">
+        <addColumn tableName="orders">
+            <column name="created_by" type="VARCHAR(100)" defaultValue="system"/>
+            <column name="updated_by" type="VARCHAR(100)" defaultValue="system"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="orders" columnName="created_by"/>
+            <dropColumn tableName="orders" columnName="updated_by"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v005-users-audit" author="data-platform-team">
+        <addColumn tableName="users">
+            <column name="created_by" type="VARCHAR(100)" defaultValue="system"/>
+            <column name="updated_by" type="VARCHAR(100)" defaultValue="system"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="users" columnName="created_by"/>
+            <dropColumn tableName="users" columnName="updated_by"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

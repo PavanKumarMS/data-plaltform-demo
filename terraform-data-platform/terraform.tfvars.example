@@ -1,0 +1,35 @@
+# ────────────────────────────────────────────────────────────────────────────
+# EXAMPLE VARIABLES — copy this file to terraform.tfvars and fill in your values.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#   edit terraform.tfvars with your values
+#
+# terraform.tfvars is gitignored and must NEVER be committed to git.
+# ────────────────────────────────────────────────────────────────────────────
+
+# ── REQUIRED ────────────────────────────────────────────────────────────────
+
+# Globally unique S3 bucket name. Must not already exist in any AWS account.
+# Tip: include your initials and region to avoid clashes.
+bucket_name = "data-platform-demo-abc-syd"
+
+# Dashboard login credentials — used to protect the CloudFront dashboard.
+# Must be >= 12 chars. NEVER commit real passwords.
+dashboard_username = "admin"
+dashboard_password = "CHANGE_ME_BEFORE_APPLY_at_least_12_chars"
+
+# ── OPTIONAL (defaults are sensible — only override if needed) ──────────────
+
+# project_name  = "data-platform-demo"
+# aws_region    = "ap-southeast-2"
+# vpc_cidr      = "10.0.0.0/16"
+# instance_type = "t3.xlarge"
+
+# Optional friendly AWS Console sign-in URL alias. Leave empty to use account ID.
+# Example: if set to "acme-data", URL becomes https://acme-data.signin.aws.amazon.com/console
+# account_alias = ""
+
+# ── TIP: Avoid putting passwords in this file at all ────────────────────────
+# Set via environment variable instead:
+#   export TF_VAR_dashboard_password='your-secure-password-here'
+#   terraform apply

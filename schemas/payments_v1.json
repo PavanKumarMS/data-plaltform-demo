@@ -1,0 +1,29 @@
+{
+  "name": "payments",
+  "version": 1,
+  "source": "stripe_api",
+  "description": "Payment charges from Stripe REST API (NDJSON)",
+  "format": "ndjson",
+  "fields": [
+    {"name": "id",              "type": "string",  "nullable": false, "pii": false, "note": "Stripe charge_id"},
+    {"name": "payment_intent",  "type": "string",  "nullable": false, "pii": false},
+    {"name": "order_id",        "type": "string",  "nullable": false, "pii": false},
+    {"name": "amount",          "type": "integer", "nullable": false, "pii": false, "note": "In cents (Stripe convention)"},
+    {"name": "currency",        "type": "string",  "nullable": false, "pii": false},
+    {"name": "payment_method",  "type": "string",  "nullable": false, "pii": false},
+    {"name": "status",          "type": "string",  "nullable": false, "pii": false},
+    {"name": "customer_id",     "type": "string",  "nullable": false, "pii": false, "note": "Maps to user_id"},
+    {"name": "created",         "type": "long",    "nullable": false, "pii": false, "note": "Unix epoch"},
+    {"name": "created_iso",     "type": "string",  "nullable": false, "pii": false},
+    {"name": "metadata",        "type": "struct",  "nullable": true,  "pii": false, "note": "Nested: order_id, source"},
+    {"name": "receipt_email",   "type": "string",  "nullable": true,  "pii": true},
+    {"name": "risk_score",      "type": "integer", "nullable": false, "pii": false},
+    {"name": "card_last4",      "type": "string",  "nullable": true,  "pii": false},
+    {"name": "card_brand",      "type": "string",  "nullable": true,  "pii": false}
+  ],
+  "constraints": {
+    "primary_key": "id",
+    "foreign_keys": {"order_id": "orders.order_id", "customer_id": "users.user_id"},
+    "amount_conversion": "cents / 100 = dollars (Silver layer)"
+  }
+}

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- ============================================================= -->
+    <!-- v004 — Soft delete support (GDPR / audit requirement)          -->
+    <!-- Trigger: Legal requires retaining deleted records 7 years     -->
+    <!--                                                                -->
+    <!-- PIPELINE IMPACT:                                              -->
+    <!-- - Bronze→Silver must now filter WHERE deleted_at IS NULL      -->
+    <!-- - Or include deleted records with is_active=false flag        -->
+    <!-- - Schema contract v2 introduced in schemas/orders_v2.json     -->
+    <!-- ============================================================= -->
+
+    <changeSet id="v004-orders-soft-delete" author="data-platform-team">
+        <addColumn tableName="orders">
+            <column name="deleted_at" type="TIMESTAMP"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="orders" columnName="deleted_at"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v004-users-soft-delete" author="data-platform-team">
+        <addColumn tableName="users">
+            <column name="deleted_at" type="TIMESTAMP"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="users" columnName="deleted_at"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

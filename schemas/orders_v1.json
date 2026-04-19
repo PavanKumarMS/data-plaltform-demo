@@ -1,0 +1,24 @@
+{
+  "name": "orders",
+  "version": 1,
+  "source": "postgresql",
+  "description": "Orders extracted from PostgreSQL OLTP database via DMS",
+  "fields": [
+    {"name": "order_id",         "type": "string",    "nullable": false, "pii": false},
+    {"name": "user_id",          "type": "string",    "nullable": true,  "pii": false},
+    {"name": "order_date",       "type": "timestamp", "nullable": false, "pii": false},
+    {"name": "status",           "type": "string",    "nullable": false, "pii": false},
+    {"name": "total_amount",     "type": "double",    "nullable": false, "pii": false},
+    {"name": "shipping_address", "type": "string",    "nullable": true,  "pii": true},
+    {"name": "city",             "type": "string",    "nullable": true,  "pii": false},
+    {"name": "state",            "type": "string",    "nullable": true,  "pii": false},
+    {"name": "postcode",         "type": "string",    "nullable": true,  "pii": false},
+    {"name": "created_at",       "type": "timestamp", "nullable": false, "pii": false},
+    {"name": "updated_at",       "type": "timestamp", "nullable": false, "pii": false}
+  ],
+  "constraints": {
+    "primary_key": "order_id",
+    "valid_statuses": ["pending", "paid", "shipped", "delivered", "refunded", "cancelled"],
+    "total_amount_positive": true
+  }
+}

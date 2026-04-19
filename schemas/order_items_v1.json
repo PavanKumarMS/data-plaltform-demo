@@ -1,0 +1,20 @@
+{
+  "name": "order_items",
+  "version": 1,
+  "source": "postgresql",
+  "description": "Order line items from PostgreSQL OLTP database",
+  "fields": [
+    {"name": "order_item_id", "type": "string",  "nullable": false, "pii": false},
+    {"name": "order_id",      "type": "string",  "nullable": false, "pii": false},
+    {"name": "product_name",  "type": "string",  "nullable": false, "pii": false},
+    {"name": "category",      "type": "string",  "nullable": false, "pii": false},
+    {"name": "quantity",      "type": "integer", "nullable": false, "pii": false},
+    {"name": "unit_price",    "type": "double",  "nullable": false, "pii": false},
+    {"name": "line_total",    "type": "double",  "nullable": false, "pii": false}
+  ],
+  "constraints": {
+    "primary_key": "order_item_id",
+    "foreign_keys": {"order_id": "orders.order_id"},
+    "line_total_rule": "line_total = quantity * unit_price (tolerance 0.01)"
+  }
+}

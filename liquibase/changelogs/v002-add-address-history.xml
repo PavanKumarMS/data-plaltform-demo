@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- ============================================================= -->
+    <!-- v002 — Add user_address_history for SCD Type 2 in dim_users    -->
+    <!-- Trigger: Business needs to track when users moved              -->
+    <!-- Pipeline impact: dim_users now has multi-row history           -->
+    <!-- ============================================================= -->
+
+    <changeSet id="v002-create-address-history" author="data-platform-team">
+        <createTable tableName="user_address_history">
+            <column name="history_id"     type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id"        type="VARCHAR(16)">
+                <constraints nullable="false" foreignKeyName="fk_addr_user" references="users(user_id)"/>
+            </column>
+            <column name="street_address" type="VARCHAR(255)"/>
+            <column name="city"           type="VARCHAR(100)"/>
+            <column name="state"          type="VARCHAR(32)"/>
+            <column name="postcode"       type="VARCHAR(16)"/>
+            <column name="valid_from"     type="TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="valid_to"       type="TIMESTAMP" defaultValue="9999-12-31 23:59:59"><constraints nullable="false"/></column>
+            <column name="is_current"     type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+        </createTable>
+        <rollback>
+            <dropTable tableName="user_address_history"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v002-address-history-index" author="data-platform-team">
+        <createIndex indexName="idx_addr_user_current" tableName="user_address_history">
+            <column name="user_id"/>
+            <column name="is_current"/>
+        </createIndex>
+        <rollback>
+            <dropIndex indexName="idx_addr_user_current" tableName="user_address_history"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

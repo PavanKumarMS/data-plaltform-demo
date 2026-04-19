@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- ============================================================= -->
+    <!-- v003 — Performance tuning: indexes for DMS CDC extraction       -->
+    <!-- Trigger: DMS full-table scans hurting OLTP performance         -->
+    <!-- ============================================================= -->
+
+    <changeSet id="v003-orders-updated-at" author="data-platform-team">
+        <comment>Index on updated_at to support incremental DMS extraction</comment>
+        <createIndex indexName="idx_orders_updated_at" tableName="orders">
+            <column name="updated_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex indexName="idx_orders_updated_at" tableName="orders"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v003-orders-user-id" author="data-platform-team">
+        <createIndex indexName="idx_orders_user_id" tableName="orders">
+            <column name="user_id"/>
+        </createIndex>
+        <rollback>
+            <dropIndex indexName="idx_orders_user_id" tableName="orders"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v003-users-updated-at" author="data-platform-team">
+        <createIndex indexName="idx_users_updated_at" tableName="users">
+            <column name="updated_at"/>
+        </createIndex>
+        <rollback>
+            <dropIndex indexName="idx_users_updated_at" tableName="users"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,27 @@
+{
+  "name": "fraud_flags",
+  "version": 1,
+  "source": "sftp",
+  "description": "Daily fraud flags from external partner via SFTP (AWS Transfer Family)",
+  "format": "csv",
+  "file_pattern": "fraud_flags_YYYY-MM-DD.csv",
+  "fields": [
+    {"name": "flag_id",         "type": "string",    "nullable": false, "pii": false},
+    {"name": "order_id",        "type": "string",    "nullable": false, "pii": false},
+    {"name": "user_id",         "type": "string",    "nullable": false, "pii": false},
+    {"name": "flag_type",       "type": "string",    "nullable": false, "pii": false},
+    {"name": "risk_score",      "type": "integer",   "nullable": false, "pii": false},
+    {"name": "reason",          "type": "string",    "nullable": true,  "pii": false},
+    {"name": "flagged_amount",  "type": "double",    "nullable": false, "pii": false},
+    {"name": "flagged_at",      "type": "timestamp", "nullable": false, "pii": false},
+    {"name": "reviewed",        "type": "boolean",   "nullable": false, "pii": false},
+    {"name": "reviewer_notes",  "type": "string",    "nullable": true,  "pii": false}
+  ],
+  "constraints": {
+    "primary_key": "flag_id",
+    "foreign_keys": {"order_id": "orders.order_id", "user_id": "users.user_id"},
+    "valid_flag_types": ["velocity_check", "geo_mismatch", "amount_anomaly", "device_fingerprint", "blacklist_match"],
+    "risk_score_range": [0, 100],
+    "file_dedup": "MD5 hash of entire file — reject if seen before"
+  }
+}

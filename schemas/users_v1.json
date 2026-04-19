@@ -1,0 +1,25 @@
+{
+  "name": "users",
+  "version": 1,
+  "source": "postgresql",
+  "description": "Users extracted from PostgreSQL OLTP database via DMS",
+  "fields": [
+    {"name": "user_id",        "type": "string",    "nullable": false, "pii": false},
+    {"name": "first_name",     "type": "string",    "nullable": false, "pii": true},
+    {"name": "last_name",      "type": "string",    "nullable": false, "pii": true},
+    {"name": "email",          "type": "string",    "nullable": true,  "pii": true},
+    {"name": "phone",          "type": "string",    "nullable": true,  "pii": true},
+    {"name": "date_of_birth",  "type": "date",      "nullable": false, "pii": true},
+    {"name": "street_address", "type": "string",    "nullable": true,  "pii": true},
+    {"name": "city",           "type": "string",    "nullable": true,  "pii": false},
+    {"name": "state",          "type": "string",    "nullable": true,  "pii": false},
+    {"name": "postcode",       "type": "string",    "nullable": true,  "pii": false},
+    {"name": "country",        "type": "string",    "nullable": false, "pii": false},
+    {"name": "created_at",     "type": "timestamp", "nullable": false, "pii": false},
+    {"name": "updated_at",     "type": "timestamp", "nullable": false, "pii": false}
+  ],
+  "constraints": {
+    "primary_key": "user_id",
+    "masking_rule": "Fields tagged pii=true MUST be SHA-256 hashed before writing to Silver"
+  }
+}
